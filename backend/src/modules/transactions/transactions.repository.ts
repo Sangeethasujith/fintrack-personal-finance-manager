@@ -107,3 +107,30 @@ export const remove = async (
 
   return result.count > 0;
 };
+
+export const exportTransactions = async (
+  userId: number,
+  startDate?: Date,
+  endDate?: Date
+) => {
+  return prisma.transaction.findMany({
+    where: {
+      userId,
+      ...(startDate || endDate
+        ? {
+            transactionDate: {
+              ...(startDate ? { gte: startDate } : {}),
+              ...(endDate ? { lt: endDate } : {})
+            }
+          }
+        : {})
+    },
+    include: {
+      category: true
+    },
+    orderBy: [
+      { transactionDate: 'desc' },
+      { id: 'desc' }
+    ]
+  });
+};
