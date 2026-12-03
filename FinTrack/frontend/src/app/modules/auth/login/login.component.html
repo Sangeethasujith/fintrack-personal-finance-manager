@@ -1,0 +1,50 @@
+
+<form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+  <mat-form-field appearance="outline">
+    <mat-label>Email</mat-label>
+    <input
+      matInput
+      type="email"
+      formControlName="email"
+      placeholder="Enter your email"
+    />
+
+    <mat-error *ngIf="loginForm.get('email')?.hasError('required')">
+      Email is required.
+    </mat-error>
+
+    <mat-error *ngIf="loginForm.get('email')?.hasError('email')">
+      Enter a valid email address.
+    </mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Password</mat-label>
+    <input
+      matInput
+      type="password"
+      formControlName="password"
+      placeholder="Enter your password"
+    />
+
+    <mat-error *ngIf="loginForm.get('password')?.hasError('required')">
+      Password is required.
+    </mat-error>
+  </mat-form-field>
+
+  <p class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </p>
+
+  <button
+    mat-raised-button
+    color="primary"
+    type="submit"
+    [disabled]="loginForm.invalid || isLoading">
+
+    {{ isLoading ? 'Signing in...' : 'Sign In' }}
+
+  </button>
+
+</form>

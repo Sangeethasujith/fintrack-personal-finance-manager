@@ -23,7 +23,15 @@ export function authenticateToken(
     });
   }
 
-  const token = authHeader.split(' ')[1];
+  
+  const token = authHeader.slice('Bearer '.length).trim();
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication token is required.'
+    });
+  }
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;

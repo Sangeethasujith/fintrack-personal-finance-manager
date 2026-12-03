@@ -1,0 +1,240 @@
+
+<div class="categories-page">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div>
+      <h1>Categories</h1>
+      <p>Manage how you organize your income and expenses.</p>
+    </div>
+
+    <button class="primary-btn" (click)="openAddForm()">
+      <span class="plus-icon">+</span>
+      Add category
+    </button>
+  </div>
+
+  <!-- Notifications -->
+  <div class="alert success-alert" *ngIf="successMessage">
+    <span>✓</span>
+    {{ successMessage }}
+    <button type="button" (click)="successMessage = ''">×</button>
+  </div>
+
+  <div class="alert error-alert" *ngIf="errorMessage">
+    <span>!</span>
+    {{ errorMessage }}
+    <button type="button" (click)="errorMessage = ''">×</button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-grid">
+    <div class="summary-card income-summary">
+      <div class="summary-icon">↗</div>
+      <div>
+        <p>Income categories</p>
+        <h2>{{ incomeCategories.length }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card expense-summary">
+      <div class="summary-icon">↘</div>
+      <div>
+        <p>Expense categories</p>
+        <h2>{{ expenseCategories.length }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card custom-summary">
+      <div class="summary-icon">✦</div>
+      <div>
+        <p>Your custom categories</p>
+        <h2>{{ customCount }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit form -->
+  <section class="form-card" *ngIf="showForm">
+    <div class="form-heading">
+      <div>
+        <h2>{{ isEditing ? 'Edit category' : 'Create a category' }}</h2>
+        <p>
+          {{ isEditing
+            ? 'Update the name of your category.'
+            : 'Add a category to personalize your finances.' }}
+        </p>
+      </div>
+
+      <button class="close-btn" type="button" (click)="cancelForm()">×</button>
+    </div>
+
+    <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+
+      <div class="form-field">
+        <label for="categoryName">Category name</label>
+        <input
+          id="categoryName"
+          type="text"
+          formControlName="name"
+          placeholder="e.g. Pet Care"
+          maxlength="50"
+        />
+
+        <small class="field-error"
+          *ngIf="categoryForm.get('name')?.touched &&
+                 categoryForm.get('name')?.hasError('required')">
+          Category name is required.
+        </small>
+
+        <small class="field-error"
+          *ngIf="categoryForm.get('name')?.hasError('maxlength')">
+          Maximum 50 characters allowed.
+        </small>
+      </div>
+
+      <div class="form-field">
+        <label for="categoryType">Category type</label>
+        <select id="categoryType" formControlName="type">
+          <option value="INCOME">Income</option>
+          <option value="EXPENSE">Expense</option>
+        </select>
+
+        <small class="helper-text" *ngIf="isEditing">
+          Category type cannot be changed after creation.
+        </small>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="secondary-btn" (click)="cancelForm()">
+          Cancel
+        </button>
+
+        <button type="submit" class="primary-btn" [disabled]="saving">
+          {{ saving ? 'Saving...' : (isEditing ? 'Save changes' : 'Create category') }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    Loading your categories...
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- Income -->
+    <section class="category-section">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon income-icon">↗</div>
+          <div>
+            <h2>Income</h2>
+            <p>Where your money comes from</p>
+          </div>
+        </div>
+
+        <button class="text-btn" (click)="openAddForm('INCOME')">
+          + Add income
+        </button>
+      </div>
+
+      <div class="category-grid">
+        <div class="category-card"
+          *ngFor="let category of incomeCategories">
+
+          <div class="category-symbol income-symbol">₹</div>
+
+          <div class="category-info">
+            <h3>{{ category.name }}</h3>
+            <span [class.custom-label]="!isDefault(category)">
+              {{ isDefault(category) ? 'Default' : 'Custom' }}
+            </span>
+          </div>
+
+          <div class="category-actions" *ngIf="!isDefault(category)">
+            <button title="Edit category"
+              (click)="editCategory(category)">✎</button>
+            <button title="Delete category"
+              class="delete-action"
+              (click)="askDelete(category)">⌫</button>
+          </div>
+
+          <span class="default-lock" *ngIf="isDefault(category)">Default</span>
+
+          <div class="delete-confirm"
+            *ngIf="confirmDeleteId === category.id">
+            <p>Delete {{ category.name }}?</p>
+            <div>
+              <button class="secondary-btn" (click)="cancelDelete()">Cancel</button>
+              <button class="danger-btn" (click)="deleteCategory(category)">Delete</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="incomeCategories.length === 0">
+        No income categories yet.
+      </div>
+    </section>
+
+    <!-- Expenses -->
+    <section class="category-section">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon expense-icon">↘</div>
+          <div>
+            <h2>Expenses</h2>
+            <p>Where your money goes</p>
+          </div>
+        </div>
+
+        <button class="text-btn" (click)="openAddForm('EXPENSE')">
+          + Add expense
+        </button>
+      </div>
+
+      <div class="category-grid">
+        <div class="category-card"
+          *ngFor="let category of expenseCategories">
+
+          <div class="category-symbol expense-symbol">₹</div>
+
+          <div class="category-info">
+            <h3>{{ category.name }}</h3>
+            <span [class.custom-label]="!isDefault(category)">
+              {{ isDefault(category) ? 'Default' : 'Custom' }}
+            </span>
+          </div>
+
+          <div class="category-actions" *ngIf="!isDefault(category)">
+            <button title="Edit category"
+              (click)="editCategory(category)">✎</button>
+            <button title="Delete category"
+              class="delete-action"
+              (click)="askDelete(category)">⌫</button>
+          </div>
+
+          <span class="default-lock" *ngIf="isDefault(category)">Default</span>
+
+          <div class="delete-confirm"
+            *ngIf="confirmDeleteId === category.id">
+            <p>Delete {{ category.name }}?</p>
+            <div>
+              <button class="secondary-btn" (click)="cancelDelete()">Cancel</button>
+              <button class="danger-btn" (click)="deleteCategory(category)">Delete</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="expenseCategories.length === 0">
+        No expense categories yet.
+      </div>
+    </section>
+
+  </ng-container>
+</div>

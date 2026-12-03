@@ -1,0 +1,245 @@
+
+<div class="budgets-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Budgets</h1>
+      <p>Plan your spending and stay in control of your money.</p>
+    </div>
+
+    <div class="period-filter">
+      <select
+        [(ngModel)]="selectedMonth"
+        (ngModelChange)="onPeriodChange()"
+        aria-label="Select month">
+        <option *ngFor="let month of months" [ngValue]="month.value">
+          {{ month.label }}
+        </option>
+      </select>
+
+      <select
+        [(ngModel)]="selectedYear"
+        (ngModelChange)="onPeriodChange()"
+        aria-label="Select year">
+        <option *ngFor="let year of years" [ngValue]="year">
+          {{ year }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="alert error-alert" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="alert success-alert" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <!-- Summary cards -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span class="summary-label">Total Budget</span>
+      <h2>₹{{ totalBudget | number:'1.2-2' }}</h2>
+      <span class="summary-description">
+        {{ selectedMonthName }} {{ selectedYear }}
+      </span>
+    </div>
+
+    <div class="summary-card">
+      <span class="summary-label">Total Spent</span>
+      <h2>₹{{ totalSpent | number:'1.2-2' }}</h2>
+      <span class="summary-description">Expense transactions</span>
+    </div>
+
+    <div class="summary-card">
+      <span class="summary-label">Remaining</span>
+      <h2 [class.negative]="totalRemaining < 0">
+        ₹{{ totalRemaining | number:'1.2-2' }}
+      </h2>
+      <span class="summary-description">Available budget</span>
+    </div>
+  </div>
+
+  <div class="budget-layout">
+
+    <!-- Add / Edit form -->
+    <section class="form-card">
+      <div class="section-heading">
+        <h2>{{ editingBudgetId ? 'Edit Budget' : 'Create Budget' }}</h2>
+        <p>
+          {{ editingBudgetId
+            ? 'Update your budget limit.'
+            : 'Set a spending limit for this month.' }}
+        </p>
+      </div>
+
+      <form [formGroup]="budgetForm" (ngSubmit)="saveBudget()">
+
+        <div class="form-group">
+          <label for="amount">Budget amount (₹)</label>
+          <input
+            id="amount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            formControlName="amount"
+            placeholder="e.g. 5000">
+
+          <small class="field-error"
+            *ngIf="budgetForm.get('amount')?.touched &&
+                   budgetForm.get('amount')?.invalid">
+            Enter a valid positive amount with up to 2 decimal places.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="categoryId">Budget type</label>
+          <select id="categoryId" formControlName="categoryId">
+            <option value="">Overall monthly budget</option>
+            <option
+              *ngFor="let category of categories"
+              [value]="category.id">
+              {{ category.name }}
+            </option>
+          </select>
+          <small class="field-hint">
+            Choose a category or leave this as an overall budget.
+          </small>
+        </div>
+
+        <div class="form-period">
+          Budget period:
+          <strong>{{ selectedMonthName }} {{ selectedYear }}</strong>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="saving">
+            {{ saving
+              ? 'Saving...'
+              : editingBudgetId
+                ? 'Update Budget'
+                : 'Create Budget' }}
+          </button>
+
+          <button
+            *ngIf="editingBudgetId"
+            type="button"
+            class="secondary-button"
+            (click)="cancelEdit()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Budget list -->
+    <section class="budget-list-section">
+      <div class="section-heading">
+        <h2>Budget Overview</h2>
+        <p>Your spending progress for {{ selectedMonthName }}.</p>
+      </div>
+
+      <div *ngIf="loading" class="empty-state">
+        Loading budgets...
+      </div>
+
+      <div
+        *ngIf="!loading && budgets.length === 0"
+        class="empty-state">
+        <h3>No budgets created yet</h3>
+        <p>Create your first monthly budget to start tracking spending.</p>
+      </div>
+
+      <div
+        class="budget-card"
+        *ngFor="let budget of budgets; trackBy: trackByBudgetId">
+
+        <div class="budget-card-header">
+          <div>
+            <h3>
+              {{ budget.category?.name || 'Overall Monthly Budget' }}
+            </h3>
+            <span class="budget-type">
+              {{ budget.categoryId === null
+                ? 'Overall budget'
+                : 'Category budget' }}
+            </span>
+          </div>
+
+          <span
+            class="status"
+            [ngClass]="{
+              'safe': budget.status === 'SAFE',
+              'warning': budget.status === 'WARNING',
+              'exceeded': budget.status === 'EXCEEDED'
+            }">
+            {{ budget.status === 'SAFE'
+              ? 'On track'
+              : budget.status === 'WARNING'
+                ? 'Near limit'
+                : 'Overspent' }}
+          </span>
+        </div>
+
+        <div class="budget-amounts">
+          <div>
+            <span>Spent</span>
+            <strong>
+              ₹{{ +budget.spent | number:'1.2-2' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Budget limit</span>
+            <strong>
+              ₹{{ +budget.amount | number:'1.2-2' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Remaining</span>
+            <strong [class.negative]="+budget.remaining < 0">
+              ₹{{ +budget.remaining | number:'1.2-2' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div
+            class="progress-fill"
+            [ngClass]="{
+              'safe-fill': budget.status === 'SAFE',
+              'warning-fill': budget.status === 'WARNING',
+              'exceeded-fill': budget.status === 'EXCEEDED'
+            }"
+            [style.width.%]="progressWidth(budget)">
+          </div>
+        </div>
+
+        <div class="progress-caption">
+          <span>{{ budget.percentage | number:'1.0-1' }}% used</span>
+          <span *ngIf="budget.percentage > 100">
+            {{ (budget.percentage - 100) | number:'1.0-1' }}% over limit
+          </span>
+        </div>
+
+        <div class="budget-actions">
+          <button
+            type="button"
+            class="text-button"
+            (click)="editBudget(budget)">
+            Edit
+          </button>
+
+          <button
+            type="button"
+            class="delete-button"
+            (click)="deleteBudget(budget)">
+            Delete
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

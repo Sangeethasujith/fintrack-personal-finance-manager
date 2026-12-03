@@ -1,0 +1,89 @@
+
+<div class="settings-page">
+
+  <div class="settings-header">
+    <h1>Settings</h1>
+    <p>Manage your account information and preferences.</p>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    Loading your profile...
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-error">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+
+  <section class="settings-card" *ngIf="!isLoading && profile">
+
+    <div class="section-heading">
+      <div class="section-icon">👤</div>
+      <div>
+        <h2>Profile Information</h2>
+        <p>Update your personal account information.</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="updateProfile()" #profileForm="ngForm">
+
+      <div class="form-group">
+        <label for="name">Full Name</label>
+
+        <input
+          id="name"
+          type="text"
+          name="name"
+          [(ngModel)]="name"
+          required
+          minlength="2"
+          maxlength="80"
+          placeholder="Enter your full name"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [value]="profile.email"
+          readonly
+        />
+
+        <small>Email address cannot be changed here.</small>
+      </div>
+
+      <div class="profile-footer">
+        <button
+          type="submit"
+          [disabled]="isSaving || profileForm.invalid"
+        >
+          {{ isSaving ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </div>
+
+    </form>
+
+  </section>
+
+  <section class="settings-card password-placeholder">
+    <div class="section-heading">
+      <div class="section-icon">🔒</div>
+      <div>
+        <h2>Security</h2>
+        <p>Manage your account password.</p>
+      </div>
+    </div>
+
+    <p class="coming-soon">
+      Password management will be available here.
+    </p>
+  </section>
+
+</div>

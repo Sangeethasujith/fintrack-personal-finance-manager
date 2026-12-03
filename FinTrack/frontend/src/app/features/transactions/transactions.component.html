@@ -1,0 +1,234 @@
+
+<div class="transactions-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Transactions</h1>
+      <p>Track and manage your income and expenses.</p>
+    </div>
+
+    <button class="primary-button" (click)="openAddForm()">
+      + Add Transaction
+    </button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span>Total Income</span>
+      <h2 class="income">₹{{ totalIncome | number:'1.2-2' }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Total Expenses</span>
+      <h2 class="expense">₹{{ totalExpenses | number:'1.2-2' }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Net Cash Flow</span>
+      <h2 [class.income]="netAmount >= 0"
+          [class.expense]="netAmount < 0">
+        ₹{{ netAmount | number:'1.2-2' }}
+      </h2>
+    </div>
+  </div>
+
+  <div class="message error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="message success-message" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <section class="form-card" *ngIf="isFormVisible">
+
+    <div class="form-heading">
+      <h2>{{ isEditing ? 'Edit Transaction' : 'Add Transaction' }}</h2>
+      <button class="close-button" (click)="closeForm()">×</button>
+    </div>
+
+    <form [formGroup]="transactionForm" (ngSubmit)="saveTransaction()">
+
+      <div class="form-grid">
+
+        <div class="form-field">
+          <label>Transaction Type</label>
+          <select formControlName="type" (change)="onTypeChange()">
+            <option value="EXPENSE">Expense</option>
+            <option value="INCOME">Income</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Amount (₹)</label>
+          <input type="number"
+                 formControlName="amount"
+                 placeholder="Enter amount"
+                 min="0.01"
+                 step="0.01">
+
+          <small class="field-error"
+                 *ngIf="transactionForm.get('amount')?.touched &&
+                        transactionForm.get('amount')?.invalid">
+            Enter a valid amount greater than zero.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text"
+                 formControlName="description"
+                 placeholder="e.g. Grocery shopping">
+
+          <small class="field-error"
+                 *ngIf="transactionForm.get('description')?.touched &&
+                        transactionForm.get('description')?.invalid">
+            Description is required (maximum 250 characters).
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label>Category</label>
+          <select formControlName="categoryId">
+            <option value="">Select category</option>
+            <option *ngFor="let category of filteredCategories"
+                    [value]="category.id">
+              {{ category.name }}
+            </option>
+          </select>
+
+          <small *ngIf="filteredCategories.length === 0">
+            No categories available for this transaction type.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label>Date</label>
+          <input type="date" formControlName="transactionDate">
+        </div>
+
+        <div class="form-field">
+          <label>Payment Method</label>
+          <select formControlName="paymentMethod">
+            <option value="">Select payment method</option>
+            <option value="CASH">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="CARD">Card</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+        <button type="button"
+                class="secondary-button"
+                (click)="closeForm()">
+          Cancel
+        </button>
+
+        <button type="submit"
+                class="primary-button"
+                [disabled]="isSaving">
+          {{ isSaving ? 'Saving...' :
+             (isEditing ? 'Update Transaction' : 'Save Transaction') }}
+        </button>
+      </div>
+
+    </form>
+  </section>
+
+  <section class="transactions-card">
+
+    <div class="list-heading">
+      <div>
+        <h2>All Transactions</h2>
+        <p>{{ filteredTransactions.length }} transactions</p>
+      </div>
+
+      <div class="filters">
+        <button [class.active]="selectedFilter === 'ALL'"
+                (click)="setFilter('ALL')">All</button>
+
+        <button [class.active]="selectedFilter === 'INCOME'"
+                (click)="setFilter('INCOME')">Income</button>
+
+        <button [class.active]="selectedFilter === 'EXPENSE'"
+                (click)="setFilter('EXPENSE')">Expenses</button>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading" class="empty-state">
+      Loading transactions...
+    </div>
+
+    <div class="table-wrapper" *ngIf="!isLoading">
+      <table *ngIf="filteredTransactions.length > 0; else emptyTransactions">
+
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Date</th>
+            <th>Payment</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let transaction of filteredTransactions;
+                      trackBy: trackByTransactionId">
+
+            <td>{{ transaction.description }}</td>
+            <td>{{ getCategoryName(transaction) }}</td>
+            <td>{{ transaction.transactionDate | date:'mediumDate' }}</td>
+            <td>{{ transaction.paymentMethod || '—' }}</td>
+
+            <td>
+              <span class="type-label"
+                    [class.income-label]="transaction.type === 'INCOME'"
+                    [class.expense-label]="transaction.type === 'EXPENSE'">
+                {{ transaction.type }}
+              </span>
+            </td>
+
+            <td [class.income]="transaction.type === 'INCOME'"
+                [class.expense]="transaction.type === 'EXPENSE'">
+              {{ transaction.type === 'INCOME' ? '+' : '-' }}
+              ₹{{ transaction.amount | number:'1.2-2' }}
+            </td>
+
+            <td class="action-cell">
+              <button class="edit-button"
+                      (click)="editTransaction(transaction)">
+                Edit
+              </button>
+
+              <button class="delete-button"
+                      (click)="deleteTransaction(transaction)">
+                Delete
+              </button>
+            </td>
+
+          </tr>
+        </tbody>
+
+      </table>
+
+      <ng-template #emptyTransactions>
+        <div class="empty-state">
+          <h3>No transactions found</h3>
+          <p>Start by adding your first income or expense.</p>
+          <button class="primary-button" (click)="openAddForm()">
+            Add Transaction
+          </button>
+        </div>
+      </ng-template>
+    </div>
+
+  </section>
+
+</div>

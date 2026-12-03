@@ -1,0 +1,167 @@
+
+.settings-page {
+  padding: 28px;
+  max-width: 1100px;
+  margin: auto;
+  color: #263447;
+}
+
+.settings-header {
+  margin-bottom: 28px;
+
+  h1 {
+    font-size: 27px;
+    font-weight: 700;
+    margin: 0 0 7px;
+  }
+
+  p {
+    color: #8994a2;
+    font-size: 13px;
+    margin: 0;
+  }
+}
+
+.settings-card {
+  background: #ffffff;
+  border: 1px solid #e9eeeb;
+  border-radius: 13px;
+  padding: 24px;
+  margin-bottom: 22px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 25px;
+
+  h2 {
+    font-size: 17px;
+    margin: 0 0 6px;
+  }
+
+  p {
+    font-size: 12px;
+    color: #8994a2;
+    margin: 0;
+  }
+}
+
+.section-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef4ff;
+  border-radius: 11px;
+  font-size: 21px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #536174;
+  }
+
+  input {
+    height: 43px;
+    padding: 0 13px;
+    border: 1px solid #dce3ec;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #263447;
+    outline: none;
+
+    &:focus {
+      border-color: #4778d0;
+      box-shadow: 0 0 0 3px rgba(71, 120, 208, 0.1);
+    }
+
+    &[readonly] {
+      background: #f6f8fa;
+      color: #8994a2;
+      cursor: not-allowed;
+    }
+  }
+
+  small {
+    font-size: 11px;
+    color: #8994a2;
+  }
+}
+
+.profile-footer {
+  display: flex;
+  justify-content: flex-end;
+
+  button {
+    padding: 11px 22px;
+    border: none;
+    border-radius: 8px;
+    background: #315fba;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #244b99;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.alert {
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.alert-success {
+  background: #eaf6ef;
+  color: #27804e;
+}
+
+.alert-error {
+  background: #fff0ed;
+  color: #bd493b;
+}
+
+.loading-state {
+  padding: 25px;
+  text-align: center;
+  color: #8994a2;
+  font-size: 13px;
+}
+
+.coming-soon {
+  color: #8994a2;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .settings-page {
+    padding: 17px;
+  }
+
+  .settings-card {
+    padding: 18px;
+  }
+
+  .profile-footer button {
+    width: 100%;
+  }
+}

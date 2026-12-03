@@ -1,59 +1,38 @@
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { usersService } from './users.service.js';
+import { AppError } from '../../utils/app-error.js';
 
-function handleError(error: unknown, res: Response) {
-  console.error('Users module error:', error);
+function getUserId(res: Response): number {
+  const userId = Number(res.locals.userId);
 
-  if (
-    error instanceof Error &&
-    'statusCode' in error &&
-    typeof error.statusCode === 'number'
-  ) {
-    return res.status(error.statusCode).json({
-      success: false,
-      message: error.message
-    });
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw new AppError('Invalid authenticated user.', 401);
   }
 
-  return res.status(500).json({
-    success: false,
-    message: 'Internal server error'
-  });
+  return userId;
 }
 
 export const usersController = {
-  async getProfile(req: Request, res: Response) {
-    try {
-      const userId = res.locals.userId;
+  async getProfile(_req: Request, res: Response) {
+    const user = await usersService.getProfile(getUserId(res));
 
-      const user = await usersService.getProfile(userId);
-
-      return res.status(200).json({
-        success: true,
-        message: 'Profile retrieved successfully',
-        data: user
-      });
-    } catch (error) {
-      return handleError(error, res);
-    }
+    return res.status(200).json({
+      success: true,
+      message: 'Profile retrieved successfully',
+      data: user
+    });
   },
 
   async updateProfile(req: Request, res: Response) {
-    try {
-      const userId = res.locals.userId;
+    const user = await usersService.updateProfile(
+      getUserId(res),
+      req.body?.name
+    );
 
-      const user = await usersService.updateProfile(
-        userId,
-        req.body?.name
-      );
-
-      return res.status(200).json({
-        success: true,
-        message: 'Profile updated successfully',
-        data: user
-      });
-    } catch (error) {
-      return handleError(error, res);
-    }
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: user
+    });
   }
 };

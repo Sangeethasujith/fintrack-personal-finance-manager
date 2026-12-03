@@ -1,113 +1,77 @@
-import { Request, Response } from 'express';
-import {
-  authService,
-  AuthError
-} from './auth.service.js';
-
-function handleError(res: Response, error: unknown) {
-  if (error instanceof AuthError) {
-    return res.status(error.statusCode).json({
-      success: false,
-      message: error.message
-    });
-  }
-
-  console.error(error);
-
-  return res.status(500).json({
-    success: false,
-    message: 'Internal server error'
-  });
-}
+import type { Request, Response } from 'express';
+import { authService } from './auth.service.js';
+import { AppError } from '../../utils/app-error.js';
 
 export const authController = {
   async register(req: Request, res: Response) {
-    try {
-      const { name, email, password } = req.body;
+    const body = req.body ?? {};
+    const { name, email, password } = body;
 
-      if (
-        typeof name !== 'string' ||
-        !name.trim() ||
-        typeof email !== 'string' ||
-        !email.trim() ||
-        typeof password !== 'string'
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: 'Name, email and password are required'
-        });
-      }
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        return res.status(400).json({
-          success: false,
-          message: 'Invalid email address'
-        });
-      }
-
-      if (password.length < 8) {
-        return res.status(400).json({
-          success: false,
-          message: 'Password must contain at least 8 characters'
-        });
-      }
-
-      const result = await authService.register(
-        name,
-        email,
-        password
-      );
-
-      return res.status(201).json({
-        success: true,
-        message: 'Registration successful',
-        data: result
-      });
-    } catch (error) {
-      return handleError(res, error);
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string'
+    ) {
+      throw new AppError('Name, email and password are required.', 400);
     }
+
+    if (name.trim().length > 80) {
+      throw new AppError('Name cannot exceed 80 characters.', 400);
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      throw new AppError('Invalid email address.', 400);
+    }
+
+    if (password.length < 8) {
+      throw new AppError('Password must contain at least 8 characters.', 400);
+    }
+
+    const result = await authService.register(name.trim(), email, password);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Registration successful',
+      data: result
+    });
   },
 
   async login(req: Request, res: Response) {
-    try {
-      const { email, password } = req.body;
+    const body = req.body ?? {};
+    const { email, password } = body;
 
-      if (
-        typeof email !== 'string' ||
-        !email.trim() ||
-        typeof password !== 'string' ||
-        !password
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: 'Email and password are required'
-        });
-      }
-
-      const result = await authService.login(email, password);
-
-      return res.status(200).json({
-        success: true,
-        message: 'Login successful',
-        data: result
-      });
-    } catch (error) {
-      return handleError(res, error);
+    if (
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string' ||
+      !password
+    ) {
+      throw new AppError('Email and password are required.', 400);
     }
+
+    const result = await authService.login(email, password);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      data: result
+    });
   },
 
-  async me(req: Request, res: Response) {
-    try {
-      const userId = Number(res.locals.userId);
+  async me(_req: Request, res: Response) {
+    const userId = Number(res.locals.userId);
 
-      const user = await authService.getProfile(userId);
-
-      return res.status(200).json({
-        success: true,
-        data: user
-      });
-    } catch (error) {
-      return handleError(res, error);
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      throw new AppError('Invalid authenticated user.', 401);
     }
+
+    const user = await authService.getProfile(userId);
+
+    return res.status(200).json({
+      success: true,
+      data: user
+    });
   }
 };

@@ -1,0 +1,335 @@
+
+<div class="dashboard-page">
+
+  <div class="dashboard-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Welcome back! Here's your financial overview.</p>
+    </div>
+
+    <div class="date-filter">
+      <select [(ngModel)]="selectedMonth"
+              (ngModelChange)="onMonthChange()">
+        <option *ngFor="let month of months"
+                [ngValue]="month.value">
+          {{ month.label }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="selectedYear"
+              (ngModelChange)="onMonthChange()">
+        <option *ngFor="let year of years" [ngValue]="year">
+          {{ year }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Export Transactions -->
+  <section class="export-card">
+
+    <div class="export-card-header">
+      <div class="export-icon">
+        <span>⇩</span>
+      </div>
+
+      <div class="export-title">
+        <h3>Export Transactions</h3>
+        <p>Download your financial activity as a CSV file.</p>
+      </div>
+    </div>
+
+    <div class="export-form">
+
+      <div class="export-field">
+        <label for="exportStartDate">From Date</label>
+        <input
+          id="exportStartDate"
+          type="date"
+          [(ngModel)]="startDate"
+        />
+      </div>
+
+      <div class="export-field">
+        <label for="exportEndDate">To Date</label>
+        <input
+          id="exportEndDate"
+          type="date"
+          [(ngModel)]="endDate"
+        />
+      </div>
+
+      <button
+        class="export-btn"
+        type="button"
+        [disabled]="isExporting"
+        (click)="exportCSV()"
+      >
+        <span *ngIf="!isExporting">↓ &nbsp; Export CSV</span>
+        <span *ngIf="isExporting">Exporting...</span>
+      </button>
+
+    </div>
+
+    <div class="export-footer">
+      Leave dates empty to export all transactions.
+    </div>
+
+    <p class="export-error" *ngIf="exportError">
+      {{ exportError }}
+    </p>
+
+  </section>
+
+  <div class="loading-state" *ngIf="loading">
+    Loading your financial overview...
+  </div>
+
+  <div class="error-state" *ngIf="errorMessage && !loading">
+    {{ errorMessage }}
+    <button (click)="loadDashboard()">Retry</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage && summary">
+
+    <!-- Financial summary -->
+    <section class="summary-grid">
+
+      <div class="summary-card income-card">
+        <div class="card-top">
+          <span>Total Income</span>
+          <span class="card-icon">↗</span>
+        </div>
+        <h2>{{ summary.totalIncome | currency:'INR':'symbol':'1.0-2' }}</h2>
+        <small>{{ selectedMonthLabel }} {{ selectedYear }}</small>
+      </div>
+
+      <div class="summary-card expense-card">
+        <div class="card-top">
+          <span>Total Expenses</span>
+          <span class="card-icon">↘</span>
+        </div>
+        <h2>{{ summary.totalExpenses | currency:'INR':'symbol':'1.0-2' }}</h2>
+        <small>{{ selectedMonthLabel }} {{ selectedYear }}</small>
+      </div>
+
+      <div class="summary-card balance-card">
+        <div class="card-top">
+          <span>Net Balance</span>
+          <span class="card-icon">₹</span>
+        </div>
+        <h2>{{ summary.netBalance | currency:'INR':'symbol':'1.0-2' }}</h2>
+        <small>Income minus expenses</small>
+      </div>
+
+      <div class="summary-card savings-card">
+        <div class="card-top">
+          <span>Savings Rate</span>
+          <span class="card-icon">%</span>
+        </div>
+        <h2>{{ summary.savingsRate | number:'1.1-2' }}%</h2>
+        <small>Based on monthly income</small>
+      </div>
+
+    </section>
+
+    <!-- Trends -->
+    <section class="dashboard-grid">
+
+      <div class="panel trend-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Income vs Expenses</h2>
+            <p>Last six months</p>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <span><i class="income-dot"></i> Income</span>
+          <span><i class="expense-dot"></i> Expenses</span>
+        </div>
+
+        <div class="trend-chart" *ngIf="trends.length">
+          <div class="trend-column" *ngFor="let item of trends">
+
+            <div class="bar-area">
+              <div class="bar income-bar"
+                   [style.height.%]="getBarHeight(item.income)"
+                   [title]="'Income: ' + item.income">
+              </div>
+
+              <div class="bar expense-bar"
+                   [style.height.%]="getBarHeight(item.expenses)"
+                   [title]="'Expenses: ' + item.expenses">
+              </div>
+            </div>
+
+            <span class="trend-label">
+              {{ formatTrendMonth(item.month) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!trends.length">
+          No trend data available yet.
+        </div>
+      </div>
+
+      <!-- Expense categories -->
+      <div class="panel category-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Expense Breakdown</h2>
+            <p>By category</p>
+          </div>
+        </div>
+
+        <div class="category-list" *ngIf="categories.length">
+          <div class="category-item" *ngFor="let category of categories">
+
+            <div class="category-details">
+              <strong>{{ category.categoryName }}</strong>
+              <span>
+                {{ category.amount | currency:'INR':'symbol':'1.0-2' }}
+              </span>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill category-fill"
+                   [style.width.%]="getCategoryWidth(category.percentage)">
+              </div>
+            </div>
+
+            <small>{{ category.percentage | number:'1.1-1' }}%</small>
+
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!categories.length">
+          No expenses recorded this month.
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Recent transactions and budget -->
+    <section class="dashboard-grid lower-grid">
+
+      <div class="panel transactions-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Recent Transactions</h2>
+            <p>Your latest financial activity</p>
+          </div>
+
+          <a routerLink="/transactions">View all</a>
+        </div>
+
+        <div class="transaction-list" *ngIf="transactions.length">
+          <div class="transaction-row"
+               *ngFor="let transaction of transactions; trackBy: trackByTransactionId">
+
+            <div class="transaction-symbol"
+                 [class.income-symbol]="transaction.type === 'INCOME'"
+                 [class.expense-symbol]="transaction.type === 'EXPENSE'">
+              {{ transaction.type === 'INCOME' ? '↗' : '↘' }}
+            </div>
+
+            <div class="transaction-info">
+              <strong>
+                {{ transaction.description || transaction.category.name }}
+              </strong>
+              <small>
+                {{ transaction.category.name }} ·
+                {{ transaction.transactionDate | date:'dd MMM yyyy' }}
+              </small>
+            </div>
+
+            <strong class="transaction-amount"
+                    [class.positive]="transaction.type === 'INCOME'"
+                    [class.negative]="transaction.type === 'EXPENSE'">
+              {{ transaction.type === 'INCOME' ? '+' : '−' }}
+              {{ transaction.amount | currency:'INR':'symbol':'1.0-2' }}
+            </strong>
+
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!transactions.length">
+          No transactions recorded yet.
+          <a routerLink="/transactions">Add your first transaction</a>
+        </div>
+      </div>
+
+      <!-- Budget overview -->
+      <div class="panel budget-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Budget Overview</h2>
+            <p>{{ selectedMonthLabel }} {{ selectedYear }}</p>
+          </div>
+
+          <a routerLink="/budgets">View budgets</a>
+        </div>
+
+        <ng-container *ngIf="budget">
+
+          <div class="budget-total">
+            <div>
+              <small>Total budget</small>
+              <h3>{{ budget.totalBudget | currency:'INR':'symbol':'1.0-2' }}</h3>
+            </div>
+
+            <div>
+              <small>Total spent</small>
+              <h3>{{ budget.totalSpent | currency:'INR':'symbol':'1.0-2' }}</h3>
+            </div>
+          </div>
+
+          <div class="budget-remaining">
+            <span>Remaining</span>
+            <strong>{{ budget.totalRemaining | currency:'INR':'symbol':'1.0-2' }}</strong>
+          </div>
+
+          <div class="budget-list"
+               *ngIf="budget.budgets.length">
+
+            <div class="budget-item"
+                 *ngFor="let item of budget.budgets; trackBy: trackByBudgetId">
+
+              <div class="budget-item-heading">
+                <strong>{{ item.categoryName }}</strong>
+                <span [class.exceeded]="item.status === 'EXCEEDED'"
+                      [class.warning]="item.status === 'WARNING'">
+                  {{ getBudgetStatusLabel(item.status) }}
+                </span>
+              </div>
+
+              <div class="progress-track">
+                <div class="progress-fill"
+                     [class.exceeded-fill]="item.status === 'EXCEEDED'"
+                     [class.warning-fill]="item.status === 'WARNING'"
+                     [style.width.%]="getBudgetWidth(item.percentage)">
+                </div>
+              </div>
+
+              <small>
+                {{ item.spent | currency:'INR':'symbol':'1.0-2' }}
+                of
+                {{ item.amount | currency:'INR':'symbol':'1.0-2' }}
+              </small>
+
+            </div>
+          </div>
+
+          <div class="empty-state" *ngIf="!budget.budgets.length">
+            No budgets created for this month.
+            <a routerLink="/budgets">Create a budget</a>
+          </div>
+
+        </ng-container>
+      </div>
+
+    </section>
+  </ng-container>
+</div>

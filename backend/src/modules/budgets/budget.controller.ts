@@ -17,30 +17,9 @@ function getUserId(res: Response): number {
   return userId;
 }
 
-function sendError(res: Response, error: unknown) {
-  const knownError = error as {
-    statusCode?: number;
-    message?: string;
-  };
-
-  const statusCode = knownError.statusCode ?? 500;
-
-  if (statusCode === 500) {
-    console.error('Budget API error:', error);
-  }
-
-  return res.status(statusCode).json({
-    success: false,
-    message:
-      statusCode === 500
-        ? 'An unexpected error occurred.'
-        : knownError.message
-  });
-}
-
 export async function create(req: Request, res: Response) {
-  try {
-    const userId = getUserId(res);
+  
+  const userId = getUserId(res);
     const data = validateBudgetBody(req.body as Record<string, unknown>);
 
     const budget = await budgetService.createBudget(
@@ -58,13 +37,10 @@ export async function create(req: Request, res: Response) {
       message: 'Budget created successfully.',
       data: budget
     });
-  } catch (error) {
-    return sendError(res, error);
   }
-}
 
 export async function getAll(req: Request, res: Response) {
-  try {
+
     const userId = getUserId(res);
 
     const month = Number(req.query.month);
@@ -85,13 +61,10 @@ export async function getAll(req: Request, res: Response) {
       message: 'Budgets retrieved successfully.',
       data: budgets
     });
-  } catch (error) {
-    return sendError(res, error);
-  }
-}
+  } 
 
 export async function getOne(req: Request, res: Response) {
-  try {
+
     const userId = getUserId(res);
   const id = parseBudgetId(String(req.params.id));
 
@@ -101,14 +74,11 @@ export async function getOne(req: Request, res: Response) {
       success: true,
       message: 'Budget retrieved successfully.',
       data: budget
-    });
-  } catch (error) {
-    return sendError(res, error);
-  }
+    });  
 }
 
 export async function update(req: Request, res: Response) {
-  try {
+  
     const userId = getUserId(res);
     const id = parseBudgetId(String(req.params.id));
 
@@ -127,14 +97,11 @@ export async function update(req: Request, res: Response) {
       success: true,
       message: 'Budget updated successfully.',
       data: budget
-    });
-  } catch (error) {
-    return sendError(res, error);
-  }
+    });  
 }
 
 export async function remove(req: Request, res: Response) {
-  try {
+
     const userId = getUserId(res);
     const id = parseBudgetId(String(req.params.id));
 
@@ -143,8 +110,5 @@ export async function remove(req: Request, res: Response) {
     return res.status(200).json({
       success: true,
       message: 'Budget deleted successfully.'
-    });
-  } catch (error) {
-    return sendError(res, error);
-  }
+    });  
 }
